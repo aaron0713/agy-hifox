@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "viewer": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/server.mjs", "--data_dir=${PLUGIN_DATA}"]
+    }
+  }
+}

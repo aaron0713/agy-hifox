@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HiFox Tasks</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        min-height: 680px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--color-background-primary, #ffffff);
+        color: var(--color-text-primary, #1f1f1f);
+        font-family: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+        font-size: 13px;
+      }
+
+      .toolbar {
+        height: 36px;
+        flex: 0 0 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 10px;
+        background: var(--color-background-secondary, #f6f7f9);
+        border-bottom: 1px solid var(--color-border-primary, #e2e4e9);
+      }
+
+      .toolbar-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .title {
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--color-text-primary, #1f1f1f);
+      }
+
+      .url-label {
+        color: var(--color-text-secondary, #6b7280);
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid var(--color-border-primary, #d5d8df);
+        background: var(--color-background-primary, #ffffff);
+        color: var(--color-text-primary, #1f1f1f);
+        border-radius: 6px;
+        padding: 3px 9px;
+        font-size: 12px;
+        line-height: 1.4;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--color-background-tertiary, #eceef2);
+      }
+
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--color-background-info, #e8f0fe);
+        border-color: var(--color-border-info, #93c5fd);
+        color: var(--color-text-info, #1d4ed8);
+        font-weight: 500;
+      }
+
+      .btn[hidden] {
+        display: none;
+      }
+
+      .viewport {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        background: var(--color-background-primary, #ffffff);
+      }
+
+      #hifox-frame {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+
+      .loading-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--color-background-primary, #ffffff);
+        color: var(--color-text-secondary, #6b7280);
+        font-size: 13px;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+      }
+
+      .loading-overlay.hidden {
+        opacity: 0;
+      }
+
+      .workspace-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 23, 42, 0.35);
+        z-index: 20;
+      }
+
+      .workspace-overlay[hidden] {
+        display: none;
+      }
+
+      .workspace-card {
+        width: min(420px, 100%);
+        background: var(--color-background-primary, #ffffff);
+        color: var(--color-text-primary, #1f1f1f);
+        border: 1px solid var(--color-border-primary, #e2e4e9);
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .workspace-card h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .workspace-hint {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--color-text-secondary, #6b7280);
+      }
+
+      .workspace-input {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--color-border-primary, #d5d8df);
+        background: var(--color-background-secondary, #f9fafb);
+        color: var(--color-text-primary, #1f1f1f);
+        font-size: 13px;
+        outline: none;
+      }
+
+      .workspace-input:focus {
+        border-color: var(--color-ring-primary, #4f46e5);
+      }
+
+      .workspace-error {
+        margin: 0;
+        font-size: 12px;
+        color: var(--color-text-danger, #dc2626);
+      }
+
+      .workspace-error[hidden] {
+        display: none;
+      }
+
+      .workspace-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <span class="title">HiFox Tasks</span>
+        <span id="url-label" class="url-label" title=""></span>
+      </div>
+      <div class="toolbar-actions">
+        <button id="btn-workspace" class="btn" type="button">设置工作空间</button>
+        <button id="btn-home" class="btn" type="button" hidden>Assigned</button>
+        <button id="btn-reload" class="btn" type="button">Reload</button>
+        <button id="btn-open" class="btn" type="button" hidden>Open externally</button>
+      </div>
+    </header>
+    <main class="viewport">
+      <div id="loading-overlay" class="loading-overlay">Loading HiFox Tasks...</div>
+      <iframe
+        id="hifox-frame"
+        title="HiFox Tasks"
+        allow="clipboard-read; clipboard-write"
+      ></iframe>
+      <div id="workspace-overlay" class="workspace-overlay" hidden>
+        <form id="workspace-form" class="workspace-card">
+          <h2>配置 HiFox 工作空间</h2>
+          <p class="workspace-hint">
+            请输入你的 HiFox 工作空间名称（即 URL
+            <code>https://app.hifox.com/&lt;工作空间&gt;/my-tasks/assigned</code> 中的路径名）。
+          </p>
+          <input
+            id="workspace-input"
+            class="workspace-input"
+            type="text"
+            placeholder="例如：my-team"
+            autocomplete="off"
+          />
+          <p id="workspace-error" class="workspace-error" hidden></p>
+          <div class="workspace-actions">
+            <button id="btn-workspace-cancel" class="btn" type="button" hidden>取消</button>
+            <button id="btn-workspace-login" class="btn" type="button">先登录 HiFox</button>
+            <button id="btn-workspace-submit" class="btn btn-primary" type="submit">进入工作空间</button>
+          </div>
+        </form>
+      </div>
+    </main>
+    <script>/*__HIFOX_CONFIG__*/</script>
+    <script type="module">/*__APP_BUNDLE__*/</script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "agy-hifox",
+  "displayName": "HiFox Tasks",
+  "description": "Load the HiFox assigned tasks view for any workspace, and mention @HiFox Tasks in chat to pick a 进行中 / 待开始 task card as conversation context.",
+  "version": "0.5.0",
+  "homepage": "https://github.com/aaron0713/agy-hifox",
+  "repository": "https://github.com/aaron0713/agy-hifox",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "拉取我当前待开始和进行中的 HiFox 任务卡片，让我选择一个带入上下文",
+    "设置我的 HiFox 工作空间名称并打开指派给我的任务看板",
+    "打开 HiFox Tasks 网页看板"
+  ]
+}
