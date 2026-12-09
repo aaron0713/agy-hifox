@@ -178,7 +178,7 @@ const RESOURCE_UI_META = {
 
 const server = new McpServer({
   name: "hifox-viewer",
-  version: "0.5.0",
+  version: "0.6.0",
 });
 
 registerAppResource(

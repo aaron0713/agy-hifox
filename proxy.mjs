@@ -1,7 +1,13 @@
 import http from "node:http";
+import { readFileSync } from "node:fs";
 import { WebSocket, WebSocketServer } from "ws";
 import { BOARD_CONTEXT_CHANNEL, installBoardContext } from "./src/board-context.js";
+import { installDetailNavigation } from "./src/detail-navigation.js";
 import { ACTIVE_STATUS_NAMES } from "./src/task-status.js";
+
+// Embed the small LobeHub icon locally; the iframe never contacts an icon CDN.
+const antigravityIcon = "data:image/svg+xml;base64," +
+  readFileSync(new URL("./assets/antigravity-color.svg", import.meta.url)).toString("base64");
 
 const DEFAULT_APP_ORIGIN = "https://app.hifox.com";
 const DEFAULT_API_ORIGIN = "https://api.hifox.com";
@@ -142,7 +148,8 @@ function buildBootstrapScript() {
   ProxiedWebSocket.CLOSED = NativeWebSocket.CLOSED;
   window.WebSocket = ProxiedWebSocket;
 
-  (${installBoardContext.toString()})(${JSON.stringify(BOARD_CONTEXT_CHANNEL)}, ${JSON.stringify(ACTIVE_STATUS_NAMES)});
+  (${installDetailNavigation.toString()})();
+  (${installBoardContext.toString()})(${JSON.stringify(BOARD_CONTEXT_CHANNEL)}, ${JSON.stringify(ACTIVE_STATUS_NAMES)}, ${JSON.stringify(antigravityIcon)});
 })();`;
 }
 

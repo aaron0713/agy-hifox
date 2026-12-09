@@ -216,7 +216,7 @@ btnHome.addEventListener("click", () => {
   loadView({ url: defaultUrl, embedUrl: defaultEmbedUrl });
 });
 
-const app = new App({ name: "HiFox Tasks", version: "0.5.0" }, {});
+const app = new App({ name: "HiFox Tasks", version: "0.6.0" }, {});
 
 async function addTaskContext(port, request) {
   const { requestId, taskId, organizationSlug } = request ?? {};
