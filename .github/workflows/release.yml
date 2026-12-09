@@ -21,13 +21,51 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Build and package
+      - name: Select release type
+        id: release
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(node -p "require('./plugin.json').version")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$version" = "$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::Invalid version: $version (expected X.Y.Z)"
+            exit 1
+          }
+          if [[ "$version" != "$(node -p "require('./package.json').version")" ||
+                "$version" != "$(node -p "require('./package-lock.json').version")" ]]; then
+            echo '::error::Versions in plugin.json, package.json and package-lock.json must match.'
+            exit 1
+          fi
+
+          if [[ "${version##*.}" == 0 ]]; then
+            tag="v$version"
+            channel=stable
+          else
+            tag="v$version-build.$GITHUB_RUN_NUMBER"
+            channel=preview
+          fi
+
+          if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)" == false ]]; then
+            echo "Release $tag already exists; leaving it unchanged."
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "::error::Tag $tag already exists without a published release. Check it before retrying."
+            exit 1
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "RELEASE_CHANNEL=$channel" >> "$GITHUB_ENV"
+
+      - name: Build and package
+        if: steps.release.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
           npm ci
           npm run build
 
@@ -39,13 +77,13 @@ jobs:
             cookie-jar.mjs hifox-api.mjs workspace-config.mjs \
             | tar -xf - -C "$stage"
           install -Dm644 dist/app.html "$stage/agy-hifox/dist/app.html"
-          zip="agy-hifox.${version}.zip"
+          zip="agy-hifox.${VERSION}.zip"
           (cd "$stage" && zip -qr "$RUNNER_TEMP/$zip" agy-hifox)
           unzip -tq "$RUNNER_TEMP/$zip"
           echo "RELEASE_ZIP=$RUNNER_TEMP/$zip" >> "$GITHUB_ENV"
-          echo "RELEASE_TAG=v${version}-build.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Publish to GitHub Releases
+        if: steps.release.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,12 +91,21 @@ jobs:
         run: |
           set -euo pipefail
           range="$GITHUB_SHA"
-          if [[ -n "$BEFORE" ]] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            range="${BEFORE}..${GITHUB_SHA}"
+          args=(--target "$GITHUB_SHA")
+          if [[ "$RELEASE_CHANNEL" == stable ]]; then
+            previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.0' "${GITHUB_SHA}^" 2>/dev/null || true)
+            if [[ -n "$previous" ]]; then
+              range="${previous}..${GITHUB_SHA}"
+            fi
+          else
+            args+=(--prerelease)
+            if [[ -n "$BEFORE" ]] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              range="${BEFORE}..${GITHUB_SHA}"
+            fi
           fi
           notes="$RUNNER_TEMP/release-notes.md"
           printf '## 提交记录\n\n' > "$notes"
           git log --reverse --format='- %s (`%h`)' "$range" >> "$notes"
           gh release create "$RELEASE_TAG" "$RELEASE_ZIP" \
-            --target "$GITHUB_SHA" --prerelease \
+            "${args[@]}" \
             --title "agy-hifox $RELEASE_TAG" --notes-file "$notes"
