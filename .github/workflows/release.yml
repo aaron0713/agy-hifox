@@ -1,0 +1,64 @@
+name: Package agy-hifox
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Build and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./plugin.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$version" = "$(node -p "require('./package.json').version")"
+          npm ci
+          npm run build
+
+          stage=$(mktemp -d)
+          git archive --format=tar --prefix=agy-hifox/ HEAD -- \
+            assets rules src scripts docs .gitignore LICENSE README.md \
+            install.sh install.ps1 plugin.json mcp_config.json \
+            package.json package-lock.json server.mjs proxy.mjs \
+            cookie-jar.mjs hifox-api.mjs workspace-config.mjs \
+            | tar -xf - -C "$stage"
+          install -Dm644 dist/app.html "$stage/agy-hifox/dist/app.html"
+          zip="agy-hifox.${version}.zip"
+          (cd "$stage" && zip -qr "$RUNNER_TEMP/$zip" agy-hifox)
+          unzip -tq "$RUNNER_TEMP/$zip"
+          echo "RELEASE_ZIP=$RUNNER_TEMP/$zip" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v${version}-build.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Publish to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          range="$GITHUB_SHA"
+          if [[ -n "$BEFORE" ]] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            range="${BEFORE}..${GITHUB_SHA}"
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          printf '## 提交记录\n\n' > "$notes"
+          git log --reverse --format='- %s (`%h`)' "$range" >> "$notes"
+          gh release create "$RELEASE_TAG" "$RELEASE_ZIP" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "agy-hifox $RELEASE_TAG" --notes-file "$notes"
