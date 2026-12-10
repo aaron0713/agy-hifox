@@ -34,6 +34,7 @@ if ($ResolvedScript -ne $ResolvedTarget) {
     "cookie-jar.mjs",
     "hifox-api.mjs",
     "workspace-config.mjs",
+    "updater.mjs",
     "README.md",
     "install.sh",
     "install.ps1",

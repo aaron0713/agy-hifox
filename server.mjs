@@ -22,8 +22,29 @@ import {
   HifoxWorkspaceRequiredError,
   formatTaskListMarkdown,
 } from "./hifox-api.mjs";
+import { createPluginUpdater } from "./updater.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+async function loadPluginManifest() {
+  try {
+    const raw = await fs.readFile(path.join(__dirname, "plugin.json"), "utf8");
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+const pluginManifest = await loadPluginManifest();
+const PLUGIN_VERSION =
+  typeof pluginManifest.version === "string" && pluginManifest.version.trim()
+    ? pluginManifest.version.trim()
+    : "0.0.0";
+const updater = createPluginUpdater({
+  pluginRoot: __dirname,
+  currentVersion: PLUGIN_VERSION,
+  repository: pluginManifest.repository,
+});
 
 const BASE_APP_URL = "https://app.hifox.com/";
 const APP_URI = "ui://hifox/tasks-view.html";
@@ -178,7 +199,7 @@ const RESOURCE_UI_META = {
 
 const server = new McpServer({
   name: "hifox-viewer",
-  version: "0.6.0",
+  version: PLUGIN_VERSION,
 });
 
 registerAppResource(
@@ -201,6 +222,8 @@ registerAppResource(
       defaultUrl: target.url,
       defaultEmbedUrl: target.embedUrl,
       proxyOrigin: proxy.origin,
+      version: PLUGIN_VERSION,
+      updateState: updater.getState(),
     });
     const configScript = `window.__HIFOX_DEFAULTS__=${defaultsPayload};`;
     const html = rawHtml.replace("/*__HIFOX_CONFIG__*/", () => configScript);
@@ -432,6 +455,38 @@ server.registerTool(
   },
 );
 
+server.registerTool(
+  "check_hifox_update",
+  {
+    title: "检查插件更新",
+    description: "Check GitHub Releases for stable agy-hifox updates and install automatically.",
+    inputSchema: z.object({
+      force: z
+        .boolean()
+        .optional()
+        .describe("Bypass the check cooldown and check immediately."),
+    }),
+    _meta: {
+      ui: {
+        visibility: ["app"],
+      },
+    },
+  },
+  async ({ force } = {}) => {
+    const state = await updater.checkAndInstall({ force: Boolean(force) });
+    return {
+      content: [
+        {
+          type: "text",
+          text: state.message || "",
+        },
+      ],
+      structuredContent: state,
+      isError: state.status === "error",
+    };
+  },
+);
+
 const shutdown = async () => {
   await proxy.close();
   process.exit(0);
@@ -441,3 +496,4 @@ process.once("SIGTERM", shutdown);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
+void updater.checkAndInstall({ force: false }).catch(() => {});

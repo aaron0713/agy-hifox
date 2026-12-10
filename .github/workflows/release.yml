@@ -74,7 +74,7 @@ jobs:
             assets rules src scripts docs .gitignore LICENSE README.md \
             install.sh install.ps1 plugin.json mcp_config.json \
             package.json package-lock.json server.mjs proxy.mjs \
-            cookie-jar.mjs hifox-api.mjs workspace-config.mjs \
+            cookie-jar.mjs hifox-api.mjs workspace-config.mjs updater.mjs \
             | tar -xf - -C "$stage"
           install -Dm644 dist/app.html "$stage/agy-hifox/dist/app.html"
           zip="agy-hifox.${VERSION}.zip"

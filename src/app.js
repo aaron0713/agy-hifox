@@ -14,6 +14,7 @@ let needsWorkspace = Boolean(injectedDefaults.needsWorkspace);
 let defaultUrl = injectedDefaults.defaultUrl || BASE_APP_URL;
 let defaultEmbedUrl = injectedDefaults.defaultEmbedUrl || defaultUrl;
 let allowedProxyOrigin = injectedDefaults.proxyOrigin || "";
+const pluginVersion = injectedDefaults.version || "0.0.0";
 
 if (!allowedProxyOrigin) {
   try {
@@ -33,6 +34,9 @@ const btnWorkspace = document.getElementById("btn-workspace");
 const btnHome = document.getElementById("btn-home");
 const btnReload = document.getElementById("btn-reload");
 const btnOpen = document.getElementById("btn-open");
+const versionEl = document.getElementById("plugin-version");
+const btnCheckUpdate = document.getElementById("btn-check-update");
+const updateToastEl = document.getElementById("update-toast");
 const workspaceOverlayEl = document.getElementById("workspace-overlay");
 const workspaceFormEl = document.getElementById("workspace-form");
 const workspaceInputEl = document.getElementById("workspace-input");
@@ -44,6 +48,8 @@ const btnWorkspaceSubmit = document.getElementById("btn-workspace-submit");
 let currentUrl = "";
 let currentEmbedUrl = "";
 let loadTimeoutId = null;
+let updateToastTimerId = null;
+let isCheckingUpdate = false;
 let boardPort;
 let contextUpdates = Promise.resolve();
 const taskContexts = new Map();
@@ -216,7 +222,114 @@ btnHome.addEventListener("click", () => {
   loadView({ url: defaultUrl, embedUrl: defaultEmbedUrl });
 });
 
-const app = new App({ name: "HiFox Tasks", version: "0.6.0" }, {});
+const app = new App({ name: "HiFox Tasks", version: pluginVersion }, {});
+
+function hideUpdateToast() {
+  if (updateToastTimerId !== null) {
+    clearTimeout(updateToastTimerId);
+    updateToastTimerId = null;
+  }
+  updateToastEl.hidden = true;
+}
+
+function showUpdateToast(message, variant = "info", durationMs = 4000) {
+  if (!message) {
+    return;
+  }
+  if (updateToastTimerId !== null) {
+    clearTimeout(updateToastTimerId);
+    updateToastTimerId = null;
+  }
+  updateToastEl.textContent = message;
+  updateToastEl.classList.toggle("is-success", variant === "success");
+  updateToastEl.classList.toggle("is-error", variant === "error");
+  updateToastEl.hidden = false;
+  if (durationMs > 0) {
+    updateToastTimerId = setTimeout(hideUpdateToast, durationMs);
+  }
+}
+
+function setUpdateButtonLoading(loading) {
+  btnCheckUpdate.disabled = loading;
+  btnCheckUpdate.setAttribute("aria-busy", loading ? "true" : "false");
+  btnCheckUpdate.classList.toggle("is-loading", loading);
+  btnCheckUpdate.title = loading ? "正在检查更新…" : "检查更新";
+}
+
+function renderUpdateState(state, { silent = true } = {}) {
+  const effectiveVersion =
+    state?.installedVersion || state?.effectiveVersion || pluginVersion;
+  const isInstalled = Boolean(state?.installedVersion);
+  const status = state?.status || "idle";
+
+  versionEl.textContent = `v${effectiveVersion}`;
+  versionEl.classList.toggle("is-updated", isInstalled);
+
+  if (isInstalled) {
+    versionEl.title = state?.message || `已自动更新到 v${effectiveVersion}，重启或刷新插件生效`;
+  } else if (status === "error" && state?.message) {
+    versionEl.title = `当前版本 v${effectiveVersion}（${state.message}）`;
+  } else if (status === "up-to-date" && state?.message) {
+    versionEl.title = state.message;
+  } else {
+    versionEl.title = `当前版本 v${effectiveVersion}`;
+  }
+
+  setUpdateButtonLoading(status === "checking");
+
+  if (status === "installed") {
+    showUpdateToast(
+      state?.message || `已自动更新到 v${effectiveVersion}，重启或刷新插件生效`,
+      "success",
+      8000,
+    );
+  } else if (!silent && status === "up-to-date") {
+    showUpdateToast(state?.message || `已是最新正式版 (v${effectiveVersion})`, "info", 3000);
+  } else if (!silent && status === "error") {
+    showUpdateToast(state?.message || "检查更新失败", "error", 6000);
+  }
+}
+
+async function runUpdateCheck({ force = false, silent = true } = {}) {
+  if (isCheckingUpdate) {
+    return;
+  }
+  isCheckingUpdate = true;
+  setUpdateButtonLoading(true);
+  if (!silent) {
+    showUpdateToast("正在检查正式版更新…", "info", 0);
+  }
+  try {
+    const result = await app.callServerTool({
+      name: "check_hifox_update",
+      arguments: { force },
+    });
+    const state = result?.structuredContent;
+    if (state && typeof state === "object") {
+      renderUpdateState(state, { silent });
+      return;
+    }
+    if (!silent) {
+      const msg = result?.content?.find((item) => item.type === "text")?.text;
+      showUpdateToast(msg || "检查更新完成", result?.isError ? "error" : "info", 4000);
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    if (!silent) {
+      showUpdateToast(msg || "检查更新失败", "error", 6000);
+    } else {
+      versionEl.title = `当前版本 v${pluginVersion}（检查更新失败：${msg}）`;
+    }
+  } finally {
+    isCheckingUpdate = false;
+    setUpdateButtonLoading(false);
+  }
+}
+
+updateToastEl.addEventListener("click", hideUpdateToast);
+btnCheckUpdate.addEventListener("click", () => {
+  void runUpdateCheck({ force: true, silent: false });
+});
 
 async function addTaskContext(port, request) {
   const { requestId, taskId, organizationSlug } = request ?? {};
@@ -368,6 +481,10 @@ applyContext(app.getHostContext());
 const capabilities = app.getHostCapabilities();
 btnOpen.hidden = !capabilities?.openLinks;
 updateWorkspaceUi();
+renderUpdateState(
+  injectedDefaults.updateState || { status: "idle", effectiveVersion: pluginVersion },
+  { silent: true },
+);
 
 if (needsWorkspace && !currentEmbedUrl) {
   hideLoading();
@@ -375,3 +492,5 @@ if (needsWorkspace && !currentEmbedUrl) {
 } else if (!currentEmbedUrl) {
   loadView({ url: defaultUrl, embedUrl: defaultEmbedUrl });
 }
+
+void runUpdateCheck({ force: false, silent: true });

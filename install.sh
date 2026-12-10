@@ -32,6 +32,7 @@ if [ "${SCRIPT_DIR}" != "${TARGET_DIR}" ]; then
     cookie-jar.mjs \
     hifox-api.mjs \
     workspace-config.mjs \
+    updater.mjs \
     README.md \
     install.sh \
     install.ps1 \
