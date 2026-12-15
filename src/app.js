@@ -4,6 +4,7 @@ import {
   applyHostStyleVariables,
 } from "@modelcontextprotocol/ext-apps";
 import { BOARD_CONTEXT_CHANNEL } from "./board-context.js";
+import { setupRadar } from "./radar-dialog.js";
 import { matchesRequestedStatuses } from "./task-status.js";
 
 const BASE_APP_URL = "https://app.hifox.com/";
@@ -33,7 +34,6 @@ const loadingEl = document.getElementById("loading-overlay");
 const btnWorkspace = document.getElementById("btn-workspace");
 const btnHome = document.getElementById("btn-home");
 const btnReload = document.getElementById("btn-reload");
-const btnOpen = document.getElementById("btn-open");
 const versionEl = document.getElementById("plugin-version");
 const btnCheckUpdate = document.getElementById("btn-check-update");
 const updateToastEl = document.getElementById("update-toast");
@@ -426,13 +426,7 @@ workspaceFormEl.addEventListener("submit", async (event) => {
   }
 });
 
-btnOpen.addEventListener("click", async () => {
-  try {
-    await app.openLink({ url: currentUrl || defaultUrl });
-  } catch {
-    // Host declined or link opening is unsupported.
-  }
-});
+setupRadar(app);
 
 app.ontoolinput = ({ arguments: args }) => {
   if (!args?.url && !args?.workspace && !needsWorkspace) {
@@ -478,8 +472,6 @@ app.onhostcontextchanged = (ctx) => {
 await app.connect();
 applyContext(app.getHostContext());
 
-const capabilities = app.getHostCapabilities();
-btnOpen.hidden = !capabilities?.openLinks;
 updateWorkspaceUi();
 renderUpdateState(
   injectedDefaults.updateState || { status: "idle", effectiveVersion: pluginVersion },

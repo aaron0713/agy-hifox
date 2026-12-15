@@ -68,7 +68,13 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        flex: 0 0 auto;
+        flex: 0 1 auto;
+        min-width: 0;
+      }
+
+      .toolbar .title, #btn-workspace {
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .btn {
@@ -286,6 +292,155 @@
         justify-content: flex-end;
         margin-top: 2px;
       }
+
+      #radar-dialog {
+        --surface: var(--color-background-primary, #fff);
+        --subtle: var(--color-background-secondary, #f6f7f9);
+        --line: var(--color-border-primary, #e2e4e9);
+        --muted: var(--color-text-secondary, #586575);
+        --accent: var(--color-text-success, #08745d);
+        --gutter: 18px;
+        width: min(690px, 100% - 16px);
+        max-width: none;
+        max-height: calc(100% - 16px);
+        padding: 0;
+        background: var(--surface);
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 16px 56px #0f172a30;
+        font-variant-numeric: tabular-nums;
+        overscroll-behavior: contain;
+      }
+
+      :root[data-theme="dark"] #radar-dialog {
+        --surface: var(--color-background-primary, #1c2026);
+        --subtle: var(--color-background-secondary, #252b33);
+        --line: var(--color-border-primary, #363e49);
+        --muted: var(--color-text-secondary, #b1bfce);
+        --accent: var(--color-text-success, #67dfbc);
+        color: var(--color-text-primary, #f4f7fa);
+      }
+
+      #radar-dialog::backdrop { background: #0f172a61; }
+      #radar-dialog[open] { display: flex; flex-direction: column; }
+      #radar-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      #radar-dialog .btn { background: var(--surface); color: inherit; border-color: var(--line); }
+      #radar-dialog .btn:hover:not(:disabled) { background: var(--subtle); }
+      .radar-header, #radar-filters:not([hidden]), .radar-footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px var(--gutter);
+      }
+      .radar-header > svg { color: var(--accent); flex: none; }
+      #radar-title { margin: 0; font-size: 16px; font-weight: 650; }
+      #radar-meta, .radar-footer, #radar-status { color: var(--muted); font-size: 12px; }
+      #radar-meta { margin-top: 2px; }
+      #radar-refresh { margin-left: auto; }
+      #radar-close { border: 0; padding: 5px; }
+      #radar-status { margin: 0; padding: 10px var(--gutter) 18px; }
+      #radar-filters:not([hidden]) { padding-top: 0; }
+      #radar-tasks { display: flex; flex-wrap: wrap; flex: 1; gap: 6px; }
+      #radar-tasks label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 6px;
+        background: var(--subtle);
+        padding: 6px 8px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      #radar-tasks input { accent-color: var(--accent); margin: 0; cursor: pointer; }
+      #radar-tasks small { color: var(--muted); font-size: 11px; }
+      #radar-results {
+        overflow: auto;
+        min-height: 88px;
+        border-top: 1px solid var(--line);
+        scrollbar-width: thin;
+      }
+      #radar-results table { width: 100%; border-spacing: 0; text-align: right; }
+      #radar-results :is(th, td) { padding: 9px 8px; white-space: nowrap; }
+      #radar-results th {
+        position: sticky;
+        top: 0;
+        background: var(--subtle);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+      }
+      #radar-results td { border-top: 1px solid var(--line); }
+      #radar-results tr > :first-child { color: var(--muted); width: 7%; text-align: center; }
+      #radar-results tr > :nth-child(2) { text-align: left; }
+      #radar-results tr > :last-child { padding-right: var(--gutter); }
+      #radar-results td:nth-child(2) { font-weight: 550; }
+      #radar-results td:nth-child(3) { font-weight: 650; }
+      #radar-results small {
+        display: inline-block;
+        margin-left: 8px;
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: .03em;
+      }
+      .radar-meter {
+        display: inline-block;
+        vertical-align: middle;
+        width: 66px;
+        height: 5px;
+        margin-right: 10px;
+        border-radius: 3px;
+        color: var(--muted);
+        background: linear-gradient(to right, currentColor var(--score), var(--line) var(--score));
+      }
+      .radar-pick { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); }
+      .radar-pick td:first-child { box-shadow: inset 3px 0 var(--accent); }
+      .radar-pick :is(td:nth-child(3), .radar-meter, small span), .radar-footer summary { color: var(--accent); }
+      .radar-footer {
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--line);
+        padding-block: 12px;
+      }
+      .radar-footer summary { font-weight: 550; cursor: pointer; }
+      .radar-footer p { margin: 6px 0 0; line-height: 1.5; }
+
+      @media (max-width: 640px) {
+        .radar-meter { display: none; }
+        #radar-dialog { --gutter: 12px; }
+        #radar-tasks label { padding: 5px 6px; gap: 3px; }
+      }
+      @media (max-width: 540px) {
+        .toolbar { padding: 0 5px; gap: 4px; }
+        .toolbar-left, .toolbar-actions { gap: 4px; }
+        .toolbar .btn { padding-inline: 5px; }
+        #btn-workspace { max-width: 25vw; }
+        #radar-filters:not([hidden]) {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        #radar-tasks { display: contents; }
+        #radar-tasks small { margin-left: auto; }
+        #radar-results :is(th, td) { padding: 5px 4px; font-size: 12px; }
+        #radar-results td:nth-child(2) { white-space: normal; }
+        #radar-results small { display: block; margin: 2px 0 0; font-size: 10px; }
+        #radar-max { display: block; font-size: 10px; }
+        .radar-footer { font-size: 11px; gap: 5px; }
+      }
+      @media (max-width: 380px) {
+        .toolbar .btn { padding-inline: 3px; }
+        .version-badge { padding-inline: 0; }
+        .radar-header { gap: 6px; }
+        .radar-header > svg { display: none; }
+        #radar-dialog { --gutter: 8px; }
+        #radar-tasks label { padding-inline: 4px; }
+        #radar-meta, #radar-results th { font-size: 11px; }
+      }
+      @media (max-width: 309px) {
+        #radar-filters:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
     </style>
   </head>
   <body>
@@ -298,7 +453,7 @@
         <button id="btn-workspace" class="btn" type="button">设置工作空间</button>
         <button id="btn-home" class="btn" type="button" hidden>Assigned</button>
         <button id="btn-reload" class="btn" type="button">Reload</button>
-        <button id="btn-open" class="btn" type="button" hidden>Open externally</button>
+        <button id="btn-radar" class="btn" type="button" aria-haspopup="dialog" aria-controls="radar-dialog">Radar</button>
         <span id="plugin-version" class="version-badge" title=""></span>
         <button id="btn-check-update" class="btn btn-icon" type="button" aria-label="检查更新" title="检查更新">
           <svg class="icon-refresh" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -339,6 +494,55 @@
         </form>
       </div>
     </main>
+    <dialog id="radar-dialog" lang="zh-CN" aria-labelledby="radar-title">
+      <header class="radar-header">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="16" cy="16" r="13.5"/>
+          <circle cx="16" cy="16" r="8" opacity=".55"/>
+          <path d="M16 16 26 6A14 14 0 0 1 30 16Z" fill="currentColor" opacity=".18"/>
+          <path d="M16 16 26 6" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="1.7" fill="currentColor"/>
+          <circle cx="10" cy="21" r="1.3" fill="currentColor"/>
+        </svg>
+        <div>
+          <h2 id="radar-title">Gemini 模型排行</h2>
+          <div id="radar-meta"></div>
+        </div>
+        <button id="radar-refresh" class="btn" type="button">刷新</button>
+        <button id="radar-close" class="btn btn-icon" type="button" aria-label="关闭排行">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="m3 3 10 10M13 3 3 13"/>
+          </svg>
+        </button>
+      </header>
+      <div id="radar-filters" hidden>
+        <div id="radar-tasks" role="group" aria-label="计分题目"></div>
+        <button id="radar-all" type="button" class="btn">全选</button>
+      </div>
+      <p id="radar-status" role="status" hidden></p>
+      <div id="radar-results" hidden>
+        <table aria-label="按所选题目得分排序">
+          <thead>
+            <tr>
+              <th scope="col" aria-label="排名">#</th>
+              <th scope="col">模型 / 强度</th>
+              <th scope="col" aria-sort="descending">得分<span id="radar-max"></span></th>
+              <th scope="col" title="API 等价费用（美元）">费用 ($)</th>
+              <th scope="col">耗时 (分)</th>
+            </tr>
+          </thead>
+          <tbody id="radar-rows"></tbody>
+        </table>
+      </div>
+      <footer class="radar-footer">
+        <details id="radar-help">
+          <summary>★ 推荐与计分规则</summary>
+          <p>绿色推荐行的得分达到当前最高分的 90%，费用不超过中位数。若有其他档位同分更便宜，或得分更高且费用不增，则不推荐该档。</p>
+          <p>按所选题目的权重比例折算总分。API 等价费用和耗时只累加所选题目。</p>
+        </details>
+        <span>Gemini 雷达站 · 每小时更新</span>
+      </footer>
+    </dialog>
     <script>/*__HIFOX_CONFIG__*/</script>
     <script type="module">/*__APP_BUNDLE__*/</script>
   </body>

@@ -23,6 +23,7 @@ import {
   formatTaskListMarkdown,
 } from "./hifox-api.mjs";
 import { createPluginUpdater } from "./updater.mjs";
+import { loadModelRadar } from "./src/radar-source.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -451,6 +452,26 @@ server.registerTool(
       };
     } catch (error) {
       return formatToolError(error);
+    }
+  },
+);
+
+server.registerTool(
+  "get_model_radar",
+  {
+    title: "Gemini 模型排行",
+    description: "Read the latest Gemini Radar scores and per-task API costs and durations.",
+    inputSchema: z.object({}),
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  async () => {
+    try {
+      return { content: [], structuredContent: await loadModelRadar() };
+    } catch {
+      return {
+        isError: true,
+        content: [{ type: "text", text: "暂时无法读取 Gemini 雷达站成绩，请稍后刷新。" }],
+      };
     }
   },
 );
